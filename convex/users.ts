@@ -16,7 +16,7 @@ export async function createUserForAccount(
 type CurrentUser = {
   xUserId: string
   name: string
-  username?: string | null
+  username: string | null
 }
 
 export const current = query({
@@ -34,7 +34,7 @@ export const current = query({
     return {
       xUserId: user.xUserId,
       name: authUser.name,
-      username: authUser.username
+      username: authUser.displayUsername ?? null
     }
   }
 })

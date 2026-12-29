@@ -36,23 +36,34 @@ export const createAuth = (ctx: GenericCtx<DataModel>) =>
         // The defaults also ask for `users.email`, which we don't need
         disableDefaultScope: true,
         scope: ["tweet.read", "users.read", "offline.access"],
-        mapProfileToUser: (profile) => ({ username: profile.data.username }),
+        // Not `username`: the component requires that to be unique, but X lets
+        // someone else take a handle its owner gave up
+        mapProfileToUser: (profile) => ({
+          displayUsername: profile.data.username
+        }),
         // Pick up changed names and usernames on each log in
         overrideUserInfoOnSignIn: true
       }
     },
     user: {
-      additionalFields: { username: { type: "string", required: true } }
+      additionalFields: { displayUsername: { type: "string", required: true } }
     },
     account: {
       encryptOAuthTokens: true,
-      // One X account per user
-      accountLinking: { enabled: false }
+      // If a first log in fails after saving the user but before the account,
+      // the next one has to link the two. They're matched by placeholder email,
+      // which is made from the X user id, so it's always the same person.
+      accountLinking: {
+        trustedProviders: ["twitter"],
+        requireLocalEmailVerified: false
+      }
     },
     disabledPaths: [
       // These return X tokens to the browser
       "/get-access-token",
       "/refresh-token",
+      // This returns the tokens of the person's other sessions
+      "/list-sessions",
       // Profiles only ever come from X
       "/update-user"
     ],

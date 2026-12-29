@@ -29,6 +29,8 @@ type TimelineResult =
   | { status: "ok"; tweets: Tweet[] }
   // Logged out, or X no longer accepts this person's tokens
   | { status: "loginRequired" }
+  // X is down, rate limiting us, or otherwise not answering
+  | { status: "unavailable" }
 
 // Whether X turned down the refresh token itself: revoked, expired or already
 // used. Other errors, like X being down or our client secret being wrong, can't
@@ -103,6 +105,8 @@ async function fetchTweets(
   })
 
   if (!timeline.data) {
+    // Nothing to show isn't an error
+    if (timeline.meta?.resultCount === 0) return []
     throw new Error("Failed to fetch timeline")
   }
 
@@ -171,10 +175,10 @@ export const get = action({
     const user = await ctx.runQuery(api.users.current)
     if (!user) return { status: "loginRequired" }
 
-    const accessToken = await getXAccessToken(ctx)
-    if (!accessToken) return { status: "loginRequired" }
-
     try {
+      const accessToken = await getXAccessToken(ctx)
+      if (!accessToken) return { status: "loginRequired" }
+
       return {
         status: "ok",
         tweets: await fetchTweets(accessToken, user.xUserId)
@@ -184,7 +188,8 @@ export const get = action({
       if (error instanceof ApiError && error.status === 401) {
         return { status: "loginRequired" }
       }
-      throw error
+      console.error("Failed to load timeline", error)
+      return { status: "unavailable" }
     }
   }
 })
