@@ -20,6 +20,9 @@
 # production
 /build
 
+# convex local deployment
+/.convex/
+
 # misc
 .DS_Store
 *.pem
