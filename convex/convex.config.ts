@@ -8,7 +8,9 @@ const app = defineApp({
     SITE_URL: v.string(),
     BETTER_AUTH_SECRET: v.string(),
     X_CLIENT_ID: v.string(),
-    X_CLIENT_SECRET: v.string()
+    X_CLIENT_SECRET: v.string(),
+    // Who can log in: X user ids, separated by commas
+    ALLOWED_X_USER_IDS: v.string()
   }
 })
 

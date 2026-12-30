@@ -46,7 +46,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             )}
             {!user && error && (
               <p className="text-zinc-500">
-                Log in didn&apos;t finish. Please try again.
+                {error === "not_allowed"
+                  ? "This X account doesn't have access to Teal."
+                  : "Log in didn't finish. Please try again."}
               </p>
             )}
             <LogInButton />

@@ -24,6 +24,16 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
 
 export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi()
 
+// Checks the X user id rather than the username, because usernames can change
+// hands
+function isAllowedXUser(profile: Record<string, unknown> | undefined) {
+  const { id } = (profile?.data ?? {}) as { id?: string }
+  if (!id) return false
+  return env.ALLOWED_X_USER_IDS.split(",")
+    .map((allowedId) => allowedId.trim())
+    .includes(id)
+}
+
 export const createAuth = (ctx: GenericCtx<DataModel>) =>
   betterAuth({
     baseURL: env.SITE_URL,
@@ -46,7 +56,13 @@ export const createAuth = (ctx: GenericCtx<DataModel>) =>
       }
     },
     user: {
-      additionalFields: { displayUsername: { type: "string", required: true } }
+      additionalFields: { displayUsername: { type: "string", required: true } },
+      // Runs on every log in, before anything is saved
+      validateUserInfo: ({ source }) => {
+        if (!isAllowedXUser(source.oauth?.profile)) {
+          return { error: "not_allowed" }
+        }
+      }
     },
     account: {
       encryptOAuthTokens: true,
